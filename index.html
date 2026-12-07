@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sudoku</title>
-<meta name="claude:search" content="Ein werbefreies Sudoku-Spiel mit vier Schwierigkeitsstufen, Notizen, Rückgängig, Tipps und Fehlerzähler. Man tippt Zahlen in ein klares 9×9-Raster mit Hervorhebung von Zeile, Spalte und gleichen Ziffern. Statistiken wie Bestzeit, Siegquote und Serien werden pro Konto gespeichert und zwischen iPhone, iPad und Mac synchronisiert, wahlweise über einen geheimen GitHub-Gist.">
+<meta name="claude:search" content="Ein werbefreies Sudoku-Spiel mit Startbildschirm, vier Schwierigkeitsstufen, Notizen, Rückgängig, Tipps und Fehlerzähler. In den Einstellungen lassen sich Hilfen wie Fehleranzeige, Fehlerlimit, Hervorhebungen, automatische Notizen und Timer einzeln schalten, dazu Hell- und Dunkelmodus. Statistiken und Spielstand werden zwischen iPhone, iPad und Mac synchronisiert, wahlweise über einen geheimen GitHub-Gist.">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,9 +19,9 @@
 <style>
 /* VOICE: calm, quiet, a tool you open twice a day — no noise, no ads.
    IDEA: a freshly printed puzzle sheet: ink lines on white, one blue pen for your own answers.
-   PICTURE: the board itself, large, first thing on screen.
+   PICTURE: the board itself — on the start screen as a large drawing of your current puzzle, in play as the working grid.
    COLOUR and TYPE: white / ink / pen blue #2457ff, red only for errors; Figtree throughout, tabular digits.
-   LAYOUT: board left, pad right on wide screens; stacked board → tools → pad on phones. */
+   LAYOUT: start: board drawing left, actions right; play: board left, pad right; phones stack. */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0f1115);--ink:light-dark(#14161b,#e9ebf0);--mute:light-dark(#6b7080,#8e94a3);
 --line:light-dark(#d9dce3,#2a2e37);--thick:light-dark(#14161b,#c9ccd4);--pen:light-dark(#2457ff,#7d9bff);
@@ -29,18 +29,46 @@
 --bad:light-dark(#e0263b,#ff6b7a);--badbg:light-dark(#ffe9ec,#3a1a20);--card:light-dark(#f4f5f8,#171a20);--shade:light-dark(rgba(20,22,27,.42),rgba(0,0,0,.6))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{min-height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;
 padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:2px solid var(--pen);outline-offset:2px}
+[hidden]{display:none!important}
+.view{display:none}.view.on{display:block}
 .app{max-width:1040px;margin:0 auto;padding:clamp(14px,3vw,32px) 16px 28px}
-header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em;flex:1}
-.hbtn{height:44px;padding:0 16px;border-radius:12px;background:var(--card);font-weight:600;font-size:15px}
+.hbtn{height:48px;padding:0 16px;border-radius:14px;background:var(--card);font-weight:600;font-size:15px}
 .hbtn.pri{background:var(--ink);color:var(--bg)}
+
+/* start screen */
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);grid-template-areas:"hero top" "hero act";column-gap:clamp(28px,5vw,72px);align-items:center;min-height:calc(100vh - 80px)}
+.htop{grid-area:top;align-self:end}.hero{grid-area:hero}.hact{grid-area:act;align-self:start}
+.title{font-size:52px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.03em}
+.lead{color:var(--mute);margin:6px 0 22px;font-size:17px}
+.hero svg{width:100%;max-width:520px;display:block;margin:0 auto;filter:drop-shadow(0 18px 40px rgba(36,87,255,.14))}
+.hero .bg{fill:var(--bg);stroke:var(--thick);stroke-width:3}
+.hero .ln{stroke:var(--line);stroke-width:1}.hero .tk{stroke:var(--thick);stroke-width:2}
+.hero .pe{fill:var(--peer)}.hero .se{fill:var(--sel)}.hero .sa{fill:var(--same)}
+.hero text{font:500 22px Figtree,system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+.hero text.u{fill:var(--pen)}
+.cont{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:68px;padding:12px 20px;border-radius:16px;background:var(--pen);color:#fff;text-align:left;margin-bottom:22px}
+.cont b{display:block;font-size:19px;line-height:1.2}.cont small{font-size:14px;opacity:.85}
+.cont svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.lbl{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 8px}
+.diffs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.dbtn{background:var(--card);border-radius:14px;padding:12px 14px;text-align:left;min-height:64px}
+.dbtn b{display:block;font-size:17px;line-height:1.2}.dbtn small{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.dbtn:hover,.hbtn:hover{filter:brightness(.97)}
+.hrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+
+/* play screen */
+.gbar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.gbar .sp{flex:1}
+.back{display:flex;align-items:center;gap:2px;height:44px;padding:0 12px 0 4px;border-radius:12px;font-weight:600;color:var(--pen);font-size:16px}
+.back svg,.icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--card)}
 .main{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:clamp(20px,4vw,44px);align-items:start}
-.info{display:flex;align-items:center;gap:14px;font-size:15px;color:var(--mute);margin-bottom:10px}
+.info{display:flex;align-items:center;gap:14px;font-size:15px;color:var(--mute);margin-bottom:10px;min-height:36px}
 .info b{color:var(--ink);font-weight:600}
 .info .sp{flex:1}
 #timer{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
@@ -60,9 +88,9 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02e
 .n i.hl{color:var(--pen)}
 .veil{position:absolute;inset:0;border-radius:10px;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-weight:600}
 .veil.on{display:flex}
-.side{display:flex;flex-direction:column;gap:18px;padding-top:44px}
-.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.tool{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:14px;font-size:13px;color:var(--mute);font-weight:600;min-height:64px;position:relative}
+.side{display:flex;flex-direction:column;gap:18px;padding-top:46px}
+.tools{display:flex;gap:8px}
+.tool{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:14px;font-size:13px;color:var(--mute);font-weight:600;min-height:64px;position:relative}
 .tool svg{width:26px;height:26px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tool:hover{background:var(--card)}
 .tool .badge{position:absolute;top:6px;right:calc(50% - 26px);font-size:11px;padding:1px 6px;border-radius:9px;background:var(--line);color:var(--ink)}
@@ -73,58 +101,88 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02e
 .k:active{transform:scale(.94)}
 .k.done{opacity:.25;pointer-events:none}
 .notes-on .k{color:var(--mute)}
+
+/* sync line, dialogs */
 .sync{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;min-height:32px;padding:0;text-align:left}
 .sync:hover span{text-decoration:underline}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--mute);flex:none}
+.sync.ok i{background:#1fae5b}
 .field{width:100%;height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:16px Figtree,system-ui,sans-serif;padding:0 14px;margin:4px 0 10px}
 .field:focus{outline:2px solid var(--pen);border-color:transparent}
 .sheet ol{margin:0 0 14px;padding-left:20px;color:var(--mute);font-size:15px}.sheet ol li{margin-bottom:6px}
 .sheet a{color:var(--pen);font-weight:600}
-.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:6px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:16px}
 .row2 .close{margin-top:0}
 .ghost{background:var(--card)!important;color:var(--ink)!important}
 #sMsg{min-height:22px;font-size:14px;margin:0 0 6px}
-.sync i{width:8px;height:8px;border-radius:50%;background:var(--mute)}
-.sync.ok i{background:#1fae5b}
 .dlg{position:fixed;inset:0;background:var(--shade);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
 .dlg.on{display:flex}
-.sheet{background:var(--bg);border-radius:20px;padding:24px;width:min(440px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.sheet{background:var(--bg);border-radius:20px;padding:24px;width:min(460px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 .sheet h2{font-size:24px;margin:0 0 4px;line-height:1.1}
 .sheet p{margin:0 0 16px;color:var(--mute)}
+.sheet .lbl{margin:20px 0 6px}
 .opts{display:grid;gap:8px}
 .opt{display:flex;justify-content:space-between;align-items:center;height:52px;padding:0 18px;border-radius:14px;background:var(--card);font-weight:600;font-size:17px}
 .opt span{color:var(--mute);font-weight:500;font-size:14px}
-.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--card);border-radius:12px;padding:4px;margin:12px 0 16px}
+.seg{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));background:var(--card);border-radius:12px;padding:4px;margin:12px 0 16px}
 .seg button{height:36px;border-radius:9px;font-size:14px;font-weight:600;color:var(--mute)}
 .seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.list{background:var(--card);border-radius:14px}
+.tg{display:flex;align-items:center;gap:14px;width:100%;padding:12px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.tg:last-child{border-bottom:0}
+.tg span{flex:1}.tg b{display:block;font-weight:600;font-size:16px;line-height:1.3}.tg small{display:block;color:var(--mute);font-size:13px;line-height:1.35;margin-top:2px}
+.tg i{flex:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;transition:background .15s}
+.tg i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.tg[aria-checked=true] i{background:var(--pen)}.tg[aria-checked=true] i::after{transform:translateX(18px)}
+.tg:disabled{opacity:.4;cursor:default}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .tile{background:var(--card);border-radius:14px;padding:12px 14px}
 .tile b{display:block;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}
 .tile span{font-size:13px;color:var(--mute)}
 .close{margin-top:16px;width:100%;height:48px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:700}
 .big{font-size:52px;font-weight:800;line-height:1;margin:10px 0 6px;font-variant-numeric:tabular-nums;color:var(--pen)}
+.big.bad{color:var(--bad)}
 @media(max-width:820px){
+ .hgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "hero" "act";min-height:0;max-width:480px;margin:0 auto}
+ .title{font-size:40px}.lead{margin-bottom:14px}
+ .hero svg{max-width:300px;margin-bottom:20px}
  .main{grid-template-columns:minmax(0,1fr);max-width:560px;margin:0 auto}
  .side{padding-top:0;gap:12px}
  .pad{grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
  .k{aspect-ratio:auto;height:62px;font-size:28px;border-radius:10px;background:none}
  .k small{font-size:11px;margin-top:2px}
- h1{font-size:28px}
 }
-@media(prefers-reduced-motion:reduce){.c.pop{animation:none}.c{transition:none}}
+@media(max-width:820px) and (max-height:700px){.hero svg{max-width:220px}}
+@media(prefers-reduced-motion:reduce){.c.pop{animation:none}.c,.tg i,.tg i::after{transition:none}}
 </style>
 </head>
 <body>
-<div class="app">
- <header>
-  <h1>Sudoku</h1>
-  <button class="hbtn" id="bStats">Statistik</button>
-  <button class="hbtn pri" id="bNew">Neues Spiel</button>
+
+<main class="view on" id="home"><div class="app">
+ <div class="hgrid">
+  <div class="htop"><h1 class="title">Sudoku</h1><p class="lead" id="hLead">Bereit für dein erstes Rätsel.</p></div>
+  <div class="hero"><svg id="heroSvg" viewBox="0 0 360 360" role="img" aria-label="Sudoku-Raster"></svg></div>
+  <div class="hact">
+   <button class="cont" id="hCont" hidden><span><b>Weiterspielen</b><small id="hContSub"></small></span><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+   <h3 class="lbl">Neues Spiel</h3>
+   <div class="diffs" id="hDiffs"></div>
+   <div class="hrow"><button class="hbtn" id="hStats">Statistik</button><button class="hbtn" id="hSet">Einstellungen</button></div>
+   <button class="sync" data-sync><i></i><span>Verbinde …</span></button>
+  </div>
+ </div>
+</div></main>
+
+<main class="view" id="play"><div class="app">
+ <header class="gbar">
+  <button class="back" id="bHome"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>Start</button>
+  <span class="sp"></span>
+  <button class="icon" id="bSet" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
  </header>
  <div class="main">
   <section>
    <div class="info">
     <span><b id="diffL">Mittel</b></span>
-    <span>Fehler: <b id="mist">0</b></span>
+    <span id="mistW">Fehler: <b id="mist">0</b></span>
     <span class="sp"></span>
     <span id="timer">00:00</span>
     <button class="pause" id="bPause" aria-label="Pause"><svg width="14" height="14" viewBox="0 0 14 14"><rect x="2" y="1" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="8.5" y="1" width="3.5" height="12" rx="1" fill="currentColor"/></svg></button>
@@ -142,15 +200,30 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02e
     <button class="tool" id="tHint"><svg viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z"/></svg>Tipp</button>
    </div>
    <div class="pad" id="pad"></div>
-   <button class="sync" id="sync"><i></i><span>Verbinde …</span></button>
   </section>
  </div>
-</div>
+</div></main>
 
+<div class="dlg" id="dSet"><div class="sheet">
+ <h2>Einstellungen</h2>
+ <h3 class="lbl">Hilfen</h3>
+ <div class="list" id="setHelp"></div>
+ <h3 class="lbl">Anzeige</h3>
+ <div class="list" id="setView"></div>
+ <h3 class="lbl">Design</h3>
+ <div class="seg" id="setTheme" style="--n:3;margin-top:0"></div>
+ <h3 class="lbl" style="margin-top:4px">Sync</h3>
+ <button class="sync" data-sync><i></i><span>Verbinde …</span></button>
+ <button class="close" data-close>Fertig</button>
+</div></div>
 <div class="dlg" id="dNew"><div class="sheet">
  <h2>Neues Spiel</h2><p>Wähle eine Schwierigkeit.</p>
  <div class="opts" id="opts"></div>
- <button class="close" style="background:var(--card);color:var(--ink)" data-close>Abbrechen</button>
+ <button class="close ghost" data-close>Abbrechen</button>
+</div></div>
+<div class="dlg" id="dAsk"><div class="sheet">
+ <h2>Aktuelles Spiel abbrechen?</h2><p>Dein laufendes Spiel geht verloren und deine Serie beginnt von vorn.</p>
+ <div class="row2"><button class="close ghost" data-close>Weiterspielen</button><button class="close" id="askYes">Neues Spiel</button></div>
 </div></div>
 <div class="dlg" id="dStats"><div class="sheet">
  <h2>Statistik</h2>
@@ -160,14 +233,14 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02e
 </div></div>
 <div class="dlg" id="dSync"><div class="sheet">
  <h2>Sync einrichten</h2>
- <p>Spielstand und Statistik werden in einem geheimen Gist auf deinem GitHub-Konto gespeichert. Auf jedem Gerät einmal einrichten.</p>
+ <p>Spielstand, Statistik und Einstellungen werden in einem geheimen Gist auf deinem GitHub-Konto gespeichert. Auf jedem Gerät einmal einrichten.</p>
  <ol>
   <li><a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Sudoku%20Sync" target="_blank" rel="noopener">Token auf GitHub erstellen</a>: nur „gist“ ist angehakt. Ablaufdatum wählen, dann „Generate token“.</li>
   <li>Token kopieren und hier einfügen. Er bleibt nur auf diesem Gerät gespeichert.</li>
  </ol>
  <input class="field" id="sTok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ghp_…">
  <p id="sMsg"></p>
- <div class="row2"><button class="close ghost" id="sOff">Trennen</button><button class="close" id="sOn">Verbinden</button></div>
+ <div class="row2" style="margin-top:6px"><button class="close ghost" id="sOff">Trennen</button><button class="close" id="sOn">Verbinden</button></div>
  <button class="close ghost" data-close>Schließen</button>
 </div></div>
 <div class="dlg" id="dWin"><div class="sheet" style="text-align:center">
@@ -175,12 +248,31 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02e
  <div class="big" id="wTime">00:00</div>
  <p id="wSub"></p>
  <div class="tiles" id="wTiles" style="text-align:left"></div>
- <button class="close" id="wNew">Neues Spiel</button>
+ <div class="row2"><button class="close ghost" id="wHome">Zum Start</button><button class="close" id="wNew">Neues Spiel</button></div>
+</div></div>
+<div class="dlg" id="dLose" data-modal><div class="sheet" style="text-align:center">
+ <h2>Spiel verloren</h2>
+ <div class="big bad">3 Fehler</div>
+ <p>Du kannst ohne Fehlerlimit weiterspielen oder neu anfangen. Deine Serie beginnt so oder so von vorn.</p>
+ <div class="row2"><button class="close ghost" id="lGo">Weiterspielen</button><button class="close" id="lNew">Neues Spiel</button></div>
 </div></div>
 
 <script>
 {
 const DIFFS=[{k:'easy',l:'Leicht',clues:40},{k:'medium',l:'Mittel',clues:32},{k:'hard',l:'Schwer',clues:27},{k:'expert',l:'Experte',clues:23}];
+const LIMIT=3;
+const HELP=[
+ {k:'check',l:'Fehler sofort anzeigen',d:'Falsche Zahlen werden rot markiert und gezählt.'},
+ {k:'limit',l:'Fehlerlimit',d:'Nach 3 Fehlern ist das Spiel verloren.',need:'check'},
+ {k:'autoNotes',l:'Notizen automatisch entfernen',d:'Eine eingetragene Zahl verschwindet aus den Notizen in Zeile, Spalte und Block.'},
+ {k:'hints',l:'Tipps erlauben',d:'Zeigt die Tipp-Taste.'}];
+const VIEW=[
+ {k:'hlArea',l:'Zeile, Spalte und Block hervorheben'},
+ {k:'hlSame',l:'Gleiche Zahlen hervorheben'},
+ {k:'counts',l:'Verbleibende Anzahl zeigen',d:'Kleine Zahl unter jeder Taste.'},
+ {k:'hideDone',l:'Fertige Zahlen ausblenden',d:'Tasten von Zahlen, die 9-mal stehen, werden blass.'},
+ {k:'timer',l:'Timer anzeigen',d:'Die Zeit läuft für die Statistik trotzdem mit.'}];
+const THEMES=[{k:'auto',l:'System'},{k:'light',l:'Hell'},{k:'dark',l:'Dunkel'}];
 const $=id=>document.getElementById(id);
 const BOX=i=>Math.floor(Math.floor(i/9)/3)*3+Math.floor(i%9/3);
 const PEERS=[...Array(81)].map((_,i)=>{const r=Math.floor(i/9),c=i%9,b=BOX(i),s=new Set();for(let j=0;j<81;j++)if(j!==i&&(Math.floor(j/9)===r||j%9===c||BOX(j)===b))s.add(j);return [...s]});
@@ -225,17 +317,35 @@ function makePuzzle(target){
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const blankStats=()=>{const s={updatedAt:0};for(const d of DIFFS)s[d.k]={played:0,won:0,best:0,total:0,streak:0,bestStreak:0,perfect:0};return s};
+const DEF={check:true,limit:false,autoNotes:true,hints:true,hlArea:true,hlSame:true,counts:true,hideDone:true,timer:true,theme:'auto',updatedAt:0};
 let stats=load('sdk.stats')||blankStats();
-let game=load('sdk.game');
-let sel=-1,notesMode=false,paused=false,undo=[],statTab='medium';
+let S={...DEF,...(load('sdk.settings')||{})};
+let game=load('sdk.game');if(game&&!(game.solution&&/^[1-9]{81}$/.test(game.solution)))game=null;
+let sel=-1,notesMode=false,paused=false,undo=[],statTab='medium',view='home',pendingDiff=null;
+const live=()=>!!(game&&!game.done);
+const limitOn=()=>S.check&&S.limit&&!game.noLimit;
 
-function newGame(dk){
+function applyTheme(){if(S.theme==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=S.theme}
+applyTheme();
+
+function show(v){
+ view=v;$('home').classList.toggle('on',v==='home');$('play').classList.toggle('on',v==='play');
+ if(v==='home')renderHome();else render();
+ window.scrollTo(0,0);
+}
+function askNew(dk){
+ if(live()&&game.moves>0){pendingDiff=dk;$('dAsk').classList.add('on')}
+ else newGame(dk);
+}
+async function newGame(dk){
  const d=DIFFS.find(x=>x.k===dk)||DIFFS[1];
+ show('play');
  $('veilT').textContent='Erstelle Rätsel …';$('veil').classList.add('on');$('bResume').style.display='none';
+ if(be&&!pulled)await syncReady;
  setTimeout(()=>{
-  if(game&&!game.done&&game.moves>0){stats[game.diff].streak=0}
+  if(live()&&game.moves>0)stats[game.diff].streak=0;
   const {puzzle,solution}=makePuzzle(d.clues);
-  game={id:Date.now().toString(36),diff:d.k,puzzle,solution,values:puzzle,notes:new Array(81).fill(0),mistakes:0,hints:0,elapsed:0,moves:0,done:false,updatedAt:Date.now()};
+  game={id:Date.now().toString(36),diff:d.k,puzzle,solution,values:puzzle,notes:new Array(81).fill(0),mistakes:0,hints:0,elapsed:0,moves:0,done:false,noLimit:false,updatedAt:Date.now()};
   stats[d.k].played++;stats.updatedAt=Date.now();
   undo=[];sel=-1;paused=false;$('bResume').style.display='';
   $('veil').classList.remove('on');
@@ -246,74 +356,112 @@ function newGame(dk){
 /* ---------- actions ---------- */
 const val=i=>+game.values[i];
 const setVal=(i,v)=>{game.values=game.values.slice(0,i)+v+game.values.slice(i+1)};
+const blocked=()=>!game||game.done||paused||game.lost;
 function snap(){undo.push({values:game.values,notes:game.notes.slice()});if(undo.length>200)undo.shift()}
+function clearNotes(i,d){for(const j of PEERS[i])game.notes[j]&=~(1<<d)}
 function input(d){
- if(sel<0||game.done||paused||game.puzzle[sel]!=='0')return;
+ if(sel<0||blocked()||game.puzzle[sel]!=='0')return;
  if(notesMode){
   if(val(sel))return;
   snap();game.notes[sel]^=1<<d;
  }else{
   if(val(sel)===d)return;
   snap();setVal(sel,d);game.notes[sel]=0;game.moves++;
-  if(+game.solution[sel]!==d){game.mistakes++}
-  else{for(const j of PEERS[sel])game.notes[j]&=~(1<<d)}
+  const ok=+game.solution[sel]===d;
+  if(!ok&&S.check)game.mistakes++;
+  if(S.autoNotes&&(ok||!S.check))clearNotes(sel,d);
   popCell=sel;
  }
- commit();render();checkWin();
+ commit();render();
+ if(limitOn()&&game.mistakes>=LIMIT)lose();else checkWin();
 }
 function erase(){
- if(sel<0||game.done||paused||game.puzzle[sel]!=='0')return;
+ if(sel<0||blocked()||game.puzzle[sel]!=='0')return;
  if(!val(sel)&&!game.notes[sel])return;
  snap();setVal(sel,0);game.notes[sel]=0;commit();render();
 }
-function doUndo(){if(!undo.length||game.done||paused)return;const u=undo.pop();game.values=u.values;game.notes=u.notes;commit();render()}
+function doUndo(){if(!undo.length||blocked())return;const u=undo.pop();game.values=u.values;game.notes=u.notes;commit();render()}
 function hint(){
- if(game.done||paused)return;
+ if(!S.hints||blocked())return;
  let i=sel;
  if(i<0||val(i)===+game.solution[i]){const e=[...Array(81).keys()].filter(j=>val(j)!==+game.solution[j]);if(!e.length)return;i=e[Math.random()*e.length|0];sel=i}
  snap();const d=+game.solution[i];setVal(i,d);game.notes[i]=0;game.hints++;game.moves++;
- for(const j of PEERS[i])game.notes[j]&=~(1<<d);
+ if(S.autoNotes)clearNotes(i,d);
  popCell=i;commit();render();checkWin();
+}
+function lose(){
+ game.lost=true;stats[game.diff].streak=0;stats.updatedAt=Date.now();commit(true);
+ setTimeout(()=>$('dLose').classList.add('on'),350);
 }
 function checkWin(){
  if(game.values!==game.solution)return;
- game.done=true;const s=stats[game.diff];
+ game.done=true;game.elapsed=Math.max(1,game.elapsed);const s=stats[game.diff];
  s.won++;s.total+=game.elapsed;s.streak++;s.bestStreak=Math.max(s.bestStreak,s.streak);
  const rec=!s.best||game.elapsed<s.best;if(rec)s.best=game.elapsed;
- if(!game.mistakes&&!game.hints)s.perfect++;
+ if(!game.mistakes&&!game.hints&&!game.noLimit)s.perfect++;
  stats.updatedAt=Date.now();commit(true);
  $('wTime').textContent=fmt(game.elapsed);
- $('wSub').textContent=(rec?'Neue Bestzeit · ':'')+DIFFS.find(d=>d.k===game.diff).l;
- $('wTiles').innerHTML=tile('Fehler',game.mistakes)+tile('Tipps',game.hints)+tile('Bestzeit',fmt(s.best))+tile('Serie',s.streak);
+ $('wSub').textContent=(rec?'Neue Bestzeit · ':'')+dl(game.diff);
+ $('wTiles').innerHTML=tile('Fehler',S.check?game.mistakes:'–')+tile('Tipps',game.hints)+tile('Bestzeit',fmt(s.best))+tile('Serie',s.streak);
  setTimeout(()=>$('dWin').classList.add('on'),450);
 }
 
 /* ---------- render ---------- */
 let popCell=-1;
+const dl=k=>(DIFFS.find(d=>d.k===k)||DIFFS[1]).l;
 const fmt=s=>{s=Math.round(s||0);const h=s/3600|0,m=(s%3600)/60|0,x=s%60;return (h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+String(x).padStart(2,'0')};
 const tile=(l,v)=>`<div class="tile"><b>${v}</b><span>${l}</span></div>`;
 function render(){
+ if(!game||view!=='play')return;
  const sv=sel>=0?val(sel):0,sr=sel/9|0,sc=sel%9,sb=sel>=0?BOX(sel):-1;
  let h='';
  for(let i=0;i<81;i++){
   const v=val(i),r=i/9|0,c=i%9,cl=['c'];
   if(c===2||c===5)cl.push('r');if(r===2||r===5)cl.push('b');
-  if(game.puzzle[i]!=='0')cl.push('g');else if(v)cl.push(v===+game.solution[i]?'u':'x');
-  if(i===sel)cl.push('sel');else if(sv&&v===sv)cl.push('same');else if(sel>=0&&(r===sr||c===sc||BOX(i)===sb))cl.push('peer');
+  if(game.puzzle[i]!=='0')cl.push('g');else if(v)cl.push(S.check&&v!==+game.solution[i]?'x':'u');
+  if(i===sel)cl.push('sel');
+  else if(S.hlSame&&sv&&v===sv)cl.push('same');
+  else if(S.hlArea&&sel>=0&&(r===sr||c===sc||BOX(i)===sb))cl.push('peer');
   if(i===popCell)cl.push('pop');
   let inner=v?v:'';
-  if(!v&&game.notes[i]){inner='<span class="n">';for(let d=1;d<=9;d++)inner+=`<i${sv===d?' class="hl"':''}>${game.notes[i]&(1<<d)?d:''}</i>`;inner+='</span>'}
+  if(!v&&game.notes[i]){inner='<span class="n">';for(let d=1;d<=9;d++)inner+=`<i${S.hlSame&&sv===d?' class="hl"':''}>${game.notes[i]&(1<<d)?d:''}</i>`;inner+='</span>'}
   h+=`<button class="${cl.join(' ')}" data-i="${i}" role="gridcell" aria-label="Zeile ${r+1}, Spalte ${c+1}${v?', '+v:''}">${inner}</button>`;
  }
  $('board').innerHTML=h;popCell=-1;
  let p='';
- for(let d=1;d<=9;d++){let n=0;for(let i=0;i<81;i++)if(val(i)===d&&+game.solution[i]===d)n++;p+=`<button class="k${n>=9?' done':''}" data-d="${d}">${d}<small>${9-n}</small></button>`}
+ for(let d=1;d<=9;d++){let n=0;for(let i=0;i<81;i++)if(val(i)===d&&(!S.check||+game.solution[i]===d))n++;
+  p+=`<button class="k${S.hideDone&&n>=9?' done':''}" data-d="${d}">${d}${S.counts?`<small>${Math.max(0,9-n)}</small>`:''}</button>`}
  $('pad').innerHTML=p;
- $('diffL').textContent=DIFFS.find(d=>d.k===game.diff).l;
- $('mist').textContent=game.mistakes;
+ $('diffL').textContent=dl(game.diff);
+ $('mistW').hidden=!S.check;
+ $('mist').textContent=game.mistakes+(limitOn()?' / '+LIMIT:'');
+ $('timer').hidden=!S.timer;
  $('timer').textContent=fmt(game.elapsed);
+ $('tHint').hidden=!S.hints;
  $('nb').textContent=notesMode?'An':'Aus';$('tNotes').classList.toggle('on',notesMode);
  document.body.classList.toggle('notes-on',notesMode);
+}
+const SAMPLE_P='530070000600195000098000060800060003400803001700020006060000280000419005000080079';
+const SAMPLE_V='534678000672195000198300060859060003420803001713020006060000280000419005000080079';
+function renderHero(){
+ const g=live()?game:null,P=g?g.puzzle:SAMPLE_P,V=g?g.values:SAMPLE_V,s=40,o=0,selI=g?(sel>=0?sel:40):22;
+ const sr=selI/9|0,sc=selI%9,sb=BOX(selI),sv=+V[selI];
+ let h=`<rect class="bg" x="1.5" y="1.5" width="357" height="357" rx="14"/>`;
+ for(let i=0;i<81;i++){const r=i/9|0,c=i%9,v=+V[i];let cl='';
+  if(i===selI)cl='se';else if(sv&&v===sv)cl='sa';else if(r===sr||c===sc||BOX(i)===sb)cl='pe';
+  if(cl)h+=`<rect class="${cl}" x="${c*s}" y="${r*s}" width="${s}" height="${s}"/>`}
+ for(let k=1;k<9;k++){const cl=k%3?'ln':'tk';h+=`<line class="${cl}" x1="${k*s}" y1="0" x2="${k*s}" y2="360"/><line class="${cl}" x1="0" y1="${k*s}" x2="360" y2="${k*s}"/>`}
+ h+=`<rect x="1.5" y="1.5" width="357" height="357" rx="14" fill="none" stroke="var(--thick)" stroke-width="3"/>`;
+ for(let i=0;i<81;i++){const v=+V[i];if(v)h+=`<text x="${(i%9)*s+s/2}" y="${(i/9|0)*s+s/2+1}"${P[i]==='0'?' class="u"':''}>${v}</text>`}
+ $('heroSvg').innerHTML=h;
+}
+function renderHome(){
+ renderHero();
+ const tw=DIFFS.reduce((a,d)=>a+stats[d.k].won,0),st=Math.max(...DIFFS.map(d=>stats[d.k].streak));
+ $('hLead').textContent=tw?`${tw} ${tw===1?'Rätsel':'Rätsel'} gelöst${st>1?' · Serie '+st:''}`:'Bereit für dein erstes Rätsel.';
+ $('hCont').hidden=!live();
+ if(live())$('hContSub').textContent=`${dl(game.diff)} · ${fmt(game.elapsed)}${game.lost?' · verloren':''}`;
+ $('hDiffs').innerHTML=DIFFS.map(d=>{const s=stats[d.k];return `<button class="dbtn" data-k="${d.k}"><b>${d.l}</b><small>${s.best?'Bestzeit '+fmt(s.best):'Noch nicht gelöst'}</small></button>`}).join('');
 }
 function renderStats(){
  $('seg').innerHTML=DIFFS.map(d=>`<button data-k="${d.k}" class="${d.k===statTab?'on':''}">${d.l}</button>`).join('');
@@ -321,6 +469,13 @@ function renderStats(){
  $('tiles').innerHTML=tile('Gespielt',s.played)+tile('Gewonnen',s.won)+tile('Siegquote',s.played?Math.round(s.won/s.played*100)+' %':'–')+tile('Perfekt',s.perfect)
   +tile('Bestzeit',s.best?fmt(s.best):'–')+tile('Ø Zeit',s.won?fmt(s.total/s.won):'–')+tile('Aktuelle Serie',s.streak)+tile('Längste Serie',s.bestStreak);
 }
+const tg=(o)=>{const dis=o.need&&!S[o.need];return `<button class="tg" role="switch" aria-checked="${!!S[o.k]&&!dis}" data-s="${o.k}"${dis?' disabled':''}><span><b>${o.l}</b>${o.d?`<small>${o.d}</small>`:''}</span><i></i></button>`};
+function renderSettings(){
+ $('setHelp').innerHTML=HELP.map(tg).join('');
+ $('setView').innerHTML=VIEW.map(tg).join('');
+ $('setTheme').innerHTML=THEMES.map(t=>`<button data-t="${t.k}" class="${S.theme===t.k?'on':''}">${t.l}</button>`).join('');
+}
+function setOpt(k,v){S[k]=v;S.updatedAt=Date.now();store('sdk.settings',S);applyTheme();renderSettings();render();if(view==='home')renderHome();if(be){dirty=true;clearTimeout(pushT);pushT=setTimeout(push,DELAY[be.kind])}}
 
 /* ---------- persistence + sync ---------- */
 /* backends: claude.ai artifact storage, or a secret GitHub gist (own token), or none */
@@ -328,7 +483,7 @@ let be=null,pushT=null,writing=false,dirty=false,pulled=false,syncDone,syncReady
 const DELAY={claude:1200,gist:4000};
 const clone=o=>JSON.parse(JSON.stringify(o));
 function commit(now){
- game.updatedAt=Date.now();store('sdk.game',game);store('sdk.stats',stats);
+ if(game)game.updatedAt=Date.now();store('sdk.game',game);store('sdk.stats',stats);
  if(!be)return;dirty=true;clearTimeout(pushT);pushT=setTimeout(push,now?50:DELAY[be.kind]);
 }
 function errMsg(e){
@@ -339,7 +494,7 @@ function errMsg(e){
 }
 async function push(){
  if(!be||!pulled||writing||!dirty)return;writing=true;dirty=false;
- try{await be.put({game:clone(game),stats:clone(stats)});syncMsg(true,be.label)}
+ try{await be.put({game:game?clone(game):null,stats:clone(stats),settings:clone(S)});syncMsg(true,be.label)}
  catch(e){syncMsg(false,errMsg(e));dirty=true}
  writing=false;if(dirty&&be){clearTimeout(pushT);pushT=setTimeout(push,DELAY[be.kind]+3000)}
 }
@@ -348,11 +503,13 @@ async function pull(){
  const t=setTimeout(()=>syncMsg(false,'Sync nicht erreichbar – lokal gespeichert'),10000);
  try{
   const r=await be.get();clearTimeout(t);
-  const rs=r&&r.stats,rg=r&&r.game;let changed=false;
+  const rs=r&&r.stats,rg=r&&r.game,rc=r&&r.settings;let changed=false;
   if(rs){const m=mergeStats(stats,rs);if(JSON.stringify(m)!==JSON.stringify(stats)){stats=m;changed=true}if(JSON.stringify(m)!==JSON.stringify(rs))dirty=true}else dirty=true;
-  if(rg&&rg.solution&&(rg.updatedAt||0)>(game.updatedAt||0)){game=clone(rg);undo=[];sel=-1;changed=true}
-  else if(!rg||(game.updatedAt||0)>(rg.updatedAt||0))dirty=true;
-  if(changed){store('sdk.game',game);store('sdk.stats',stats);render();if($('dStats').classList.contains('on'))renderStats()}
+  if(rg&&rg.solution&&(rg.updatedAt||0)>((game&&game.updatedAt)||0)){game=clone(rg);undo=[];sel=-1;changed=true}
+  else if(game&&(!rg||(game.updatedAt||0)>(rg.updatedAt||0)))dirty=true;
+  if(rc&&(rc.updatedAt||0)>(S.updatedAt||0)){S={...DEF,...clone(rc)};store('sdk.settings',S);applyTheme();changed=true}
+  else if(S.updatedAt&&(!rc||S.updatedAt>(rc.updatedAt||0)))dirty=true;
+  if(changed){store('sdk.game',game);store('sdk.stats',stats);if(view==='home')renderHome();else render();if($('dStats').classList.contains('on'))renderStats();if($('dSet').classList.contains('on'))renderSettings()}
   pulled=true;syncMsg(true,be.label);if(dirty)push();
  }catch(e){clearTimeout(t);syncMsg(false,errMsg(e))}
 }
@@ -366,10 +523,11 @@ function mergeStats(a,b){
  return o;
 }
 function claudeBE(db,uid){
- const g=db.doc('data/users/'+uid+'/game'),s=db.doc('data/users/'+uid+'/stats');
+ const ref=n=>db.doc('data/users/'+uid+'/'+n);
  return{kind:'claude',label:'Synchronisiert',
-  async get(){const [a,b]=await Promise.all([g.get(),s.get()]);return{game:a.exists?a.data():null,stats:b.exists?b.data():null}},
-  async put(d){await g.set(d.game);await s.set(d.stats)}};
+  async get(){const [a,b,c]=await Promise.all([ref('game').get(),ref('stats').get(),ref('settings').get()]);
+   return{game:a.exists?a.data():null,stats:b.exists?b.data():null,settings:c.exists?c.data():null}},
+  async put(d){if(d.game)await ref('game').set(d.game);await ref('stats').set(d.stats);await ref('settings').set(d.settings)}};
 }
 function gistBE(token){
  let id=load('sdk.gistId');
@@ -391,7 +549,8 @@ function gistBE(token){
    else await api('/gists/'+id,{method:'PATCH',body:JSON.stringify(body)})}};
 }
 const inClaude=()=>!!(window.claude&&claude.use);
-function syncMsg(ok,t){$('sync').classList.toggle('ok',ok);$('sync').lastElementChild.textContent=t}
+let syncState=[false,'Verbinde …'];
+function syncMsg(ok,t){syncState=[ok,t];document.querySelectorAll('[data-sync]').forEach(b=>{b.classList.toggle('ok',ok);b.lastElementChild.textContent=t})}
 /* returns '' when the token works, else a message */
 async function connectGist(tok){
  try{
@@ -416,7 +575,7 @@ async function connectGist(tok){
 
 /* ---------- timer ---------- */
 setInterval(()=>{
- if(!game||game.done||paused||document.hidden||$('veil').classList.contains('on'))return;
+ if(view!=='play'||!live()||game.lost||paused||document.hidden||$('veil').classList.contains('on'))return;
  game.elapsed++;$('timer').textContent=fmt(game.elapsed);
  if(game.elapsed%15===0)store('sdk.game',game);
 },1000);
@@ -425,51 +584,58 @@ document.addEventListener('visibilitychange',()=>{
  else pull();
 });
 function setPause(p){paused=p;$('veilT').textContent='Pausiert';$('veil').classList.toggle('on',p)}
+const open=id=>$(id).classList.add('on'),close=id=>$(id).classList.remove('on');
 
 /* ---------- events ---------- */
 $('board').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;sel=+b.dataset.i;render()});
 $('pad').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)input(+b.dataset.d)});
 $('tUndo').onclick=doUndo;$('tErase').onclick=erase;$('tHint').onclick=hint;
 $('tNotes').onclick=()=>{notesMode=!notesMode;render()};
-$('bPause').onclick=()=>{if(!game.done)setPause(!paused)};$('bResume').onclick=()=>setPause(false);
+$('bPause').onclick=()=>{if(live())setPause(!paused)};$('bResume').onclick=()=>setPause(false);
+$('bHome').onclick=()=>{store('sdk.game',game);show('home')};
+$('hCont').onclick=()=>{show('play');if(game.lost&&!game.noLimit)open('dLose')};
+$('hDiffs').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)askNew(b.dataset.k)});
 $('opts').innerHTML=DIFFS.map(d=>`<button class="opt" data-k="${d.k}">${d.l}<span>${d.clues} Vorgaben</span></button>`).join('');
-$('opts').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;$('dNew').classList.remove('on');newGame(b.dataset.k)});
-$('bNew').onclick=()=>$('dNew').classList.add('on');
-$('bStats').onclick=()=>{statTab=game.diff;renderStats();$('dStats').classList.add('on')};
+$('opts').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;close('dNew');askNew(b.dataset.k)});
+$('askYes').onclick=()=>{close('dAsk');if(pendingDiff)newGame(pendingDiff)};
+$('hStats').onclick=()=>{statTab=game?game.diff:'medium';renderStats();open('dStats')};
 $('seg').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){statTab=b.dataset.k;renderStats()}});
-$('sync').onclick=()=>{if(inClaude())return;$('sTok').value='';$('sMsg').textContent=load('sdk.token')?'Verbunden mit GitHub.':'';$('dSync').classList.add('on')};
+$('hSet').onclick=$('bSet').onclick=()=>{renderSettings();syncMsg(...syncState);open('dSet')};
+$('dSet').addEventListener('click',e=>{
+ const s=e.target.closest('[data-s]');if(s&&!s.disabled){setOpt(s.dataset.s,!S[s.dataset.s]);return}
+ const t=e.target.closest('[data-t]');if(t)setOpt('theme',t.dataset.t);
+});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sync]');if(!b||inClaude())return;close('dSet');$('sTok').value='';$('sMsg').textContent=load('sdk.token')?'Verbunden mit GitHub.':'';open('dSync')});
 $('sOn').onclick=async()=>{
  const t=$('sTok').value.trim();if(!t){$('sMsg').textContent='Bitte Token einfügen.';return}
  $('sMsg').textContent='Prüfe …';const err=await connectGist(t);
- if(!err){$('sMsg').textContent='Verbunden. Dein Fortschritt wird jetzt synchronisiert.';setTimeout(()=>$('dSync').classList.remove('on'),900)}
+ if(!err){$('sMsg').textContent='Verbunden. Dein Fortschritt wird jetzt synchronisiert.';setTimeout(()=>close('dSync'),900)}
  else $('sMsg').textContent=err;
 };
 $('sOff').onclick=()=>{store('sdk.token',null);store('sdk.gistId',null);be=null;syncMsg(false,'Nur auf diesem Gerät · Sync einrichten');$('sMsg').textContent='Getrennt. Daten bleiben auf diesem Gerät.'};
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!inClaude())navigator.serviceWorker.register('sw.js').catch(()=>{});
-$('wNew').onclick=()=>{$('dWin').classList.remove('on');$('dNew').classList.add('on')};
-document.querySelectorAll('.dlg').forEach(d=>d.addEventListener('click',e=>{if(e.target===d||e.target.hasAttribute('data-close'))d.classList.remove('on')}));
+$('wNew').onclick=()=>{close('dWin');open('dNew')};
+$('wHome').onclick=()=>{close('dWin');show('home')};
+$('lGo').onclick=()=>{game.noLimit=true;game.lost=false;commit(true);close('dLose');render()};
+$('lNew').onclick=()=>{game.done=true;commit(true);close('dLose');open('dNew')};
+document.querySelectorAll('.dlg:not([data-modal])').forEach(d=>d.addEventListener('click',e=>{if(e.target===d||e.target.hasAttribute('data-close'))d.classList.remove('on')}));
 document.addEventListener('keydown',e=>{
- if(document.querySelector('.dlg.on'))return;
+ const dlg=document.querySelector('.dlg.on');
+ if(dlg){if(e.key==='Escape'&&!dlg.hasAttribute('data-modal'))dlg.classList.remove('on');return}
+ if(view!=='play')return;
  if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();doUndo();return}
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  if(/^[1-9]$/.test(e.key)){input(+e.key);return}
  if(e.key==='Backspace'||e.key==='Delete'||e.key==='0'){erase();return}
  if(e.key==='n'||e.key==='N'){notesMode=!notesMode;render();return}
  if(e.key==='h'||e.key==='H'){hint();return}
+ if(e.key==='Escape'){show('home');return}
  const mv={ArrowUp:-9,ArrowDown:9,ArrowLeft:-1,ArrowRight:1}[e.key];
  if(mv){e.preventDefault();if(sel<0)sel=40;else{const r=sel/9|0,c=sel%9;sel=mv===-9?((r+8)%9)*9+c:mv===9?((r+1)%9)*9+c:mv===-1?r*9+(c+8)%9:r*9+(c+1)%9}render()}
 });
 
 /* ---------- start ---------- */
-if(game&&game.solution&&!game.done){render()}
-else{
- const last=game&&game.diff||'medium';
- if(!game||!game.solution)game={diff:last,puzzle:'0'.repeat(81),solution:'1'.repeat(81),values:'0'.repeat(81),notes:new Array(81).fill(0),mistakes:0,hints:0,elapsed:0,moves:0,done:true,updatedAt:0};
- render();
- /* on a fresh device wait for the synced game first, so it is not replaced */
- $('veilT').textContent='Lade …';$('bResume').style.display='none';$('veil').classList.add('on');
- syncReady.then(()=>{$('veil').classList.remove('on');$('bResume').style.display='';if(game.done)newGame(game.diff||last)});
-}
+show('home');
 }
 </script>
 </body>

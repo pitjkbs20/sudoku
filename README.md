@@ -7,7 +7,9 @@ Ein schlichtes, werbefreies Sudoku als einzelne HTML-Datei.
 - Hervorhebung von Zeile, Spalte, Block und gleichen Ziffern
 - Statistik pro Stufe: Gespielt, Gewonnen, Siegquote, Bestzeit, Ø Zeit, Serien, perfekte Spiele
 - Tastatur: `1–9`, Pfeiltasten, `N` Notizen, `H` Tipp, `Backspace` Löschen, `⌘Z` Rückgängig
-- Hell- und Dunkelmodus
+- Startbildschirm mit Weiterspielen, Schwierigkeitswahl und Bestzeiten
+- Einstellungen: Fehleranzeige, Fehlerlimit (3), Notizen automatisch entfernen, Tipps, Hervorhebungen, verbleibende Anzahl, fertige Zahlen ausblenden, Timer
+- Design: System, Hell oder Dunkel
 
 ## Spielen
 
