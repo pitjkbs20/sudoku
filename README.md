@@ -9,10 +9,14 @@ Ein schlichtes, werbefreies Sudoku als einzelne HTML-Datei.
 - Tastatur: `1–9`, Pfeiltasten, `N` Notizen, `H` Tipp, `Backspace` Löschen, `⌘Z` Rückgängig
 - Hell- und Dunkelmodus
 
+## Spielen
+
+**https://pitjkbs20.github.io/sudoku/**
+
+Auf iPhone/iPad in Safari öffnen → Teilen → „Zum Home-Bildschirm“. Die App startet dann im Vollbild und funktioniert auch offline.
+
 ## Speichern und Sync
 
-Als Claude-Artifact veröffentlicht, speichert die App Spielstand und Statistik pro Nutzer im Artifact-Speicher und synchronisiert so zwischen iPhone, iPad und Mac. Lokal geöffnet speichert sie im `localStorage` des Browsers.
-
-## Starten
-
-`index.html` im Browser öffnen.
+- Immer: lokal im Browser (`localStorage`).
+- Sync über GitHub: Auf das Sync-Feld unten rechts tippen, einen [GitHub-Token mit nur dem Recht „gist“](https://github.com/settings/tokens/new?scopes=gist&description=Sudoku%20Sync) einfügen. Spielstand und Statistik landen in einem geheimen Gist „Sudoku Sync“. Der Token bleibt nur auf dem jeweiligen Gerät.
+- Als Claude-Artifact geöffnet, synchronisiert die App stattdessen über den Artifact-Speicher von claude.ai.

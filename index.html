@@ -5,7 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sudoku</title>
 <meta name="claude:search" content="Ein werbefreies Sudoku-Spiel mit vier Schwierigkeitsstufen, Notizen, Rückgängig, Tipps und Fehlerzähler. Man tippt Zahlen in ein klares 9×9-Raster mit Hervorhebung von Zeile, Spalte und gleichen Ziffern. Statistiken wie Bestzeit, Siegquote und Serien werden pro Konto gespeichert und zwischen iPhone, iPad und Mac synchronisiert.">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Sudoku">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -65,7 +73,16 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02e
 .k:active{transform:scale(.94)}
 .k.done{opacity:.25;pointer-events:none}
 .notes-on .k{color:var(--mute)}
-.sync{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.sync{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;min-height:32px;padding:0;text-align:left}
+.sync:hover span{text-decoration:underline}
+.field{width:100%;height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:16px Figtree,system-ui,sans-serif;padding:0 14px;margin:4px 0 10px}
+.field:focus{outline:2px solid var(--pen);border-color:transparent}
+.sheet ol{margin:0 0 14px;padding-left:20px;color:var(--mute);font-size:15px}.sheet ol li{margin-bottom:6px}
+.sheet a{color:var(--pen);font-weight:600}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:6px}
+.row2 .close{margin-top:0}
+.ghost{background:var(--card)!important;color:var(--ink)!important}
+#sMsg{min-height:22px;font-size:14px;margin:0 0 6px}
 .sync i{width:8px;height:8px;border-radius:50%;background:var(--mute)}
 .sync.ok i{background:#1fae5b}
 .dlg{position:fixed;inset:0;background:var(--shade);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
@@ -125,7 +142,7 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02e
     <button class="tool" id="tHint"><svg viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z"/></svg>Tipp</button>
    </div>
    <div class="pad" id="pad"></div>
-   <div class="sync" id="sync"><i></i><span>Verbinde …</span></div>
+   <button class="sync" id="sync"><i></i><span>Verbinde …</span></button>
   </section>
  </div>
 </div>
@@ -140,6 +157,18 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02e
  <div class="seg" id="seg"></div>
  <div class="tiles" id="tiles"></div>
  <button class="close" data-close>Fertig</button>
+</div></div>
+<div class="dlg" id="dSync"><div class="sheet">
+ <h2>Sync einrichten</h2>
+ <p>Spielstand und Statistik werden in einem geheimen Gist auf deinem GitHub-Konto gespeichert. Auf jedem Gerät einmal einrichten.</p>
+ <ol>
+  <li><a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Sudoku%20Sync" target="_blank" rel="noopener">Token auf GitHub erstellen</a>: nur „gist“ ist angehakt. Ablaufdatum wählen, dann „Generate token“.</li>
+  <li>Token kopieren und hier einfügen. Er bleibt nur auf diesem Gerät gespeichert.</li>
+ </ol>
+ <input class="field" id="sTok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ghp_…">
+ <p id="sMsg"></p>
+ <div class="row2"><button class="close ghost" id="sOff">Trennen</button><button class="close" id="sOn">Verbinden</button></div>
+ <button class="close ghost" data-close>Schließen</button>
 </div></div>
 <div class="dlg" id="dWin"><div class="sheet" style="text-align:center">
  <h2>Gelöst!</h2>
@@ -294,34 +323,38 @@ function renderStats(){
 }
 
 /* ---------- persistence + sync ---------- */
-let db=null,uid=null,pushT=null,writing=false,dirty=false,pulled=false,syncDone,syncReady=new Promise(r=>syncDone=r);
+/* backends: claude.ai artifact storage, or a secret GitHub gist (own token), or none */
+let be=null,pushT=null,writing=false,dirty=false,pulled=false,syncDone,syncReady=new Promise(r=>syncDone=r);
+const DELAY={claude:1200,gist:4000};
+const clone=o=>JSON.parse(JSON.stringify(o));
 function commit(now){
  game.updatedAt=Date.now();store('sdk.game',game);store('sdk.stats',stats);
- if(!db)return;dirty=true;clearTimeout(pushT);pushT=setTimeout(push,now?50:1200);
+ if(!be)return;dirty=true;clearTimeout(pushT);pushT=setTimeout(push,now?50:DELAY[be.kind]);
+}
+function errMsg(e){
+ if(e&&e.status===401){be=null;return 'GitHub-Token ungültig – nur lokal'}
+ if(e&&(e.status===403||e.status===404))return 'GitHub hat den Sync abgelehnt – lokal gespeichert';
+ if(e&&e.code==='quota_exceeded')return 'Speicher voll – nur lokal';
+ return 'Sync fehlgeschlagen – lokal gespeichert';
 }
 async function push(){
- if(!db||!pulled||writing||!dirty)return;writing=true;dirty=false;
- try{
-  await db.doc('data/users/'+uid+'/game').set(JSON.parse(JSON.stringify(game)));
-  await db.doc('data/users/'+uid+'/stats').set(JSON.parse(JSON.stringify(stats)));
-  syncMsg(true,'Synchronisiert');
- }catch(e){syncMsg(false,e&&e.code==='quota_exceeded'?'Speicher voll – nur lokal':'Sync fehlgeschlagen – lokal gespeichert');dirty=true}
- writing=false;if(dirty){clearTimeout(pushT);pushT=setTimeout(push,1500)}
+ if(!be||!pulled||writing||!dirty)return;writing=true;dirty=false;
+ try{await be.put({game:clone(game),stats:clone(stats)});syncMsg(true,be.label)}
+ catch(e){syncMsg(false,errMsg(e));dirty=true}
+ writing=false;if(dirty&&be){clearTimeout(pushT);pushT=setTimeout(push,DELAY[be.kind]+3000)}
 }
 async function pull(){
- if(!db)return;
+ if(!be)return;
  const t=setTimeout(()=>syncMsg(false,'Sync nicht erreichbar – lokal gespeichert'),10000);
  try{
-  const [g,s]=await Promise.all([db.doc('data/users/'+uid+'/game').get(),db.doc('data/users/'+uid+'/stats').get()]);
-  clearTimeout(t);
-  let changed=false;
-  if(s.exists){const m=mergeStats(stats,s.data());if(JSON.stringify(m)!==JSON.stringify(stats)){stats=m;changed=true}if(JSON.stringify(m)!==JSON.stringify(s.data()))dirty=true}
-  if(g.exists){const d=g.data();if(d&&d.solution&&(d.updatedAt||0)>(game.updatedAt||0)){game=JSON.parse(JSON.stringify(d));undo=[];sel=-1;changed=true}}
-  if(!g.exists||(game.solution&&game.updatedAt>((g.data()||{}).updatedAt||0)))dirty=true;
-  if(!s.exists)dirty=true;
+  const r=await be.get();clearTimeout(t);
+  const rs=r&&r.stats,rg=r&&r.game;let changed=false;
+  if(rs){const m=mergeStats(stats,rs);if(JSON.stringify(m)!==JSON.stringify(stats)){stats=m;changed=true}if(JSON.stringify(m)!==JSON.stringify(rs))dirty=true}else dirty=true;
+  if(rg&&rg.solution&&(rg.updatedAt||0)>(game.updatedAt||0)){game=clone(rg);undo=[];sel=-1;changed=true}
+  else if(!rg||(game.updatedAt||0)>(rg.updatedAt||0))dirty=true;
   if(changed){store('sdk.game',game);store('sdk.stats',stats);render();if($('dStats').classList.contains('on'))renderStats()}
-  pulled=true;syncMsg(true,'Synchronisiert');if(dirty)push();
- }catch(e){clearTimeout(t);syncMsg(false,'Sync fehlgeschlagen – lokal gespeichert')}
+  pulled=true;syncMsg(true,be.label);if(dirty)push();
+ }catch(e){clearTimeout(t);syncMsg(false,errMsg(e))}
 }
 /* counters only grow, so merging takes the larger value; best time takes the smaller; current streak follows the newer copy */
 function mergeStats(a,b){
@@ -332,15 +365,53 @@ function mergeStats(a,b){
   m.streak=+(bNew?y.streak:x.streak)||0;o[d.k]=m}
  return o;
 }
+function claudeBE(db,uid){
+ const g=db.doc('data/users/'+uid+'/game'),s=db.doc('data/users/'+uid+'/stats');
+ return{kind:'claude',label:'Synchronisiert',
+  async get(){const [a,b]=await Promise.all([g.get(),s.get()]);return{game:a.exists?a.data():null,stats:b.exists?b.data():null}},
+  async put(d){await g.set(d.game);await s.set(d.stats)}};
+}
+function gistBE(token){
+ let id=load('sdk.gistId');
+ const api=async(p,o={})=>{
+  const r=await fetch('https://api.github.com'+p,{...o,cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json',...(o.body?{'Content-Type':'application/json'}:{})}});
+  if(!r.ok){const e=new Error('http '+r.status);e.status=r.status;throw e}return r.json()};
+ async function find(){for(let p=1;p<=5;p++){const l=await api('/gists?per_page=100&page='+p);const f=l.find(x=>x.description==='Sudoku Sync'&&x.files&&x.files['sudoku.json']);if(f)return f.id;if(l.length<100)break}return null}
+ return{kind:'gist',label:'Synchronisiert über GitHub',
+  async get(){
+   if(!id){id=await find();if(id)store('sdk.gistId',id)}
+   if(!id)return null;
+   let g;try{g=await api('/gists/'+id)}catch(e){if(e.status===404){id=null;store('sdk.gistId',null);return null}throw e}
+   const f=g.files&&g.files['sudoku.json'];if(!f)return null;
+   let c=f.content;if(f.truncated)c=await (await fetch(f.raw_url,{cache:'no-store'})).text();
+   try{return JSON.parse(c)}catch{return null}},
+  async put(d){
+   const body={files:{'sudoku.json':{content:JSON.stringify(d)}}};
+   if(!id){const g=await api('/gists',{method:'POST',body:JSON.stringify({description:'Sudoku Sync',public:false,...body})});id=g.id;store('sdk.gistId',id)}
+   else await api('/gists/'+id,{method:'PATCH',body:JSON.stringify(body)})}};
+}
+const inClaude=()=>!!(window.claude&&claude.use);
 function syncMsg(ok,t){$('sync').classList.toggle('ok',ok);$('sync').lastElementChild.textContent=t}
+/* returns '' when the token works, else a message */
+async function connectGist(tok){
+ try{
+  const r=await fetch('https://api.github.com/user',{cache:'no-store',headers:{Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'}});
+  if(r.status===401)return 'Token wurde nicht akzeptiert.';
+  if(!r.ok)return 'GitHub antwortet nicht ('+r.status+').';
+  const sc=r.headers.get('x-oauth-scopes');
+  if(sc!==null&&sc!==''&&!sc.split(/,\s*/).includes('gist'))return 'Dem Token fehlt das Recht „gist“.';
+ }catch{return 'Keine Verbindung zu GitHub.'}
+ store('sdk.token',tok);store('sdk.gistId',null);be=gistBE(tok);pulled=false;syncMsg(false,'Verbinde mit GitHub …');await pull();
+ return be?'':'Sync fehlgeschlagen.';
+}
 (async()=>{
  setTimeout(syncDone,12000);
- try{
-  if(!window.claude||!claude.use){syncMsg(false,'Nur auf diesem Gerät gespeichert');syncDone();return}
-  db=await claude.use('db');const u=await claude.use('user');uid=u?await u.id():null;
- }catch{db=null}
- if(!db||!uid){db=null;syncMsg(false,'Nur auf diesem Gerät gespeichert');syncDone();return}
- await pull();syncDone();
+ const tok=load('sdk.token');
+ if(tok&&!inClaude()){be=gistBE(tok);await pull();syncDone();return}
+ try{if(inClaude()){const db=await claude.use('db');const u=await claude.use('user');const uid=u?await u.id():null;if(db&&uid)be=claudeBE(db,uid)}}catch{be=null}
+ if(!be)syncMsg(false,inClaude()?'Nur auf diesem Gerät gespeichert':'Nur auf diesem Gerät · Sync einrichten');
+ else await pull();
+ syncDone();
 })();
 
 /* ---------- timer ---------- */
@@ -350,7 +421,7 @@ setInterval(()=>{
  if(game.elapsed%15===0)store('sdk.game',game);
 },1000);
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){store('sdk.game',game);if(db){dirty=true;clearTimeout(pushT);push()}}
+ if(document.hidden){store('sdk.game',game);if(be){dirty=true;clearTimeout(pushT);push()}}
  else pull();
 });
 function setPause(p){paused=p;$('veilT').textContent='Pausiert';$('veil').classList.toggle('on',p)}
@@ -366,6 +437,15 @@ $('opts').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!
 $('bNew').onclick=()=>$('dNew').classList.add('on');
 $('bStats').onclick=()=>{statTab=game.diff;renderStats();$('dStats').classList.add('on')};
 $('seg').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){statTab=b.dataset.k;renderStats()}});
+$('sync').onclick=()=>{if(inClaude())return;$('sTok').value='';$('sMsg').textContent=load('sdk.token')?'Verbunden mit GitHub.':'';$('dSync').classList.add('on')};
+$('sOn').onclick=async()=>{
+ const t=$('sTok').value.trim();if(!t){$('sMsg').textContent='Bitte Token einfügen.';return}
+ $('sMsg').textContent='Prüfe …';const err=await connectGist(t);
+ if(!err){$('sMsg').textContent='Verbunden. Dein Fortschritt wird jetzt synchronisiert.';setTimeout(()=>$('dSync').classList.remove('on'),900)}
+ else $('sMsg').textContent=err;
+};
+$('sOff').onclick=()=>{store('sdk.token',null);store('sdk.gistId',null);be=null;syncMsg(false,'Nur auf diesem Gerät · Sync einrichten');$('sMsg').textContent='Getrennt. Daten bleiben auf diesem Gerät.'};
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!inClaude())navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('wNew').onclick=()=>{$('dWin').classList.remove('on');$('dNew').classList.add('on')};
 document.querySelectorAll('.dlg').forEach(d=>d.addEventListener('click',e=>{if(e.target===d||e.target.hasAttribute('data-close'))d.classList.remove('on')}));
 document.addEventListener('keydown',e=>{
